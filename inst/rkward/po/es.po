@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: rk.class.lists 0.0.1\n"
+"Project-Id-Version: rk.class.lists 0.1.0\n"
 "Report-Msgid-Bugs-To: alfonso.cano@correo.buap.mx\n"
 "POT-Creation-Date: 2026-03-23 11:48-0600\n"
 "PO-Revision-Date: 2026-03-23 11:48-0600\n"
@@ -202,3 +202,12 @@ msgstr "Seleccione elementos específicos. Si se selecciona uno, se conserva la 
 
 msgid "The objects/elements to extract."
 msgstr "Los objetos/elementos a extraer."
+
+msgid "Data Frame (Optional, for Batch & Auto-Focus)"
+msgstr "Data Frame (Opcional, para Lotes y Auto-Focus)"
+
+msgid "Select Vector(s) / Column(s)"
+msgstr "Seleccionar Vector(es) / Columna(s)"
+
+msgid "New column suffix (Blank = overwrite, batch only)"
+msgstr "Sufijo para columnas nuevas (Vacío = sobrescribir, solo lotes)"

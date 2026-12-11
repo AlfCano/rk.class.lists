@@ -11,18 +11,14 @@
 		</dependencies>
 	-->
 	<logic>
-		<!--
-			<convert id="!edit!" sources="!edit!" mode="equals" standard="!edit!" />
-		-->
-		<!--
-			<connect governor="!edit!.state" client="!edit!.enabled" />
-		-->
+		<connect governor="cv_df.available" client="vars.root" />
 	</logic>
 	<dialog label="Coerce Vector Type">
-		<row id="row_vSVVCMCMTD">
+		<row id="row_vDFOBAFSVC">
 			<varselector id="vars" />
-			<column id="clm_vSVVCMCMTD">
-				<varslot id="cv_obj" label="Select Vector/Variable" source="vars" required="true" />
+			<column id="clm_vDFOBAFSVC">
+				<varslot id="cv_df" label="Data Frame (Optional, for Batch &amp; Auto-Focus)" source="vars" classes="data.frame" />
+				<varslot id="cv_obj" label="Select Vector(s) / Column(s)" source="vars" required="true" multi="true" />
 				<frame label="Conversion Method" id="frm_CnvrsnMt">
 					<dropdown id="cv_type" label="Target Data Type">
 						<option label="Integer (as.integer)" value="integer" />
@@ -32,6 +28,7 @@
 						<option label="Logical (as.logical)" value="logical" />
 						<option label="NULL (as.null - creates empty)" value="null" />
 					</dropdown>
+					<input label="New column suffix (Blank = overwrite, batch only)" id="cv_sfx" />
 				</frame>
 				<saveobject label="Save result as" checkable="true" checked="true" initial="vec_obj" id="cv_save" />
 			</column>

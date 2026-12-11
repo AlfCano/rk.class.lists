@@ -1,7 +1,3 @@
-# Golden Rules of RKWard Plugin Development (Revised & Extended)
-# Plugin: rk.class.lists (Data Structure, Vectors, and List Manipulation)
-# STATUS: FIXED (Removed single quotes in JS comment that caused R parse error)
-
 local({
   # =========================================================================================
   # 1. Prerequisites & Package Metadata
@@ -19,7 +15,7 @@ local({
     ),
     about = list(
       desc = "A plugin package to coerce data structure, vectors and manipulating lists in the Rkward GUI.",
-      version = "0.0.2",
+      version = "0.1.0",
       url = "https://github.com/AlfCano/rk.class.lists",
       license = "GPL (>= 3)"
     )
@@ -94,7 +90,9 @@ local({
   # Component 2: Coerce Vector Type
   # =========================================================================================
 
-  cv_target <- rk.XML.varslot("Select Vector/Variable", source = var_select, required = TRUE, id.name = "cv_obj")
+  cv_df <- rk.XML.varslot("Data Frame (Optional, for Batch & Auto-Focus)", source = var_select, classes = "data.frame", required = FALSE, id.name = "cv_df")
+  cv_target <- rk.XML.varslot("Select Vector(s) / Column(s)", source = var_select, multi = TRUE, required = TRUE, id.name = "cv_obj")
+  cv_sfx <- rk.XML.input("New column suffix (Blank = overwrite, batch only)", id.name = "cv_sfx")
 
   cv_type <- rk.XML.dropdown("Target Data Type", options = list(
     "Integer (as.integer)" = list(val = "integer"),
@@ -105,7 +103,6 @@ local({
     "NULL (as.null - creates empty)" = list(val = "null")
   ), id.name = "cv_type")
 
-  # RULE 3: Hard-coded result name matches this initial value
   cv_save <- rk.XML.saveobj("Save result as", chk = TRUE, initial = "vec_obj", id.name = "cv_save")
 
   cv_dialog <- rk.XML.dialog(
@@ -113,33 +110,61 @@ local({
     child = rk.XML.row(
       var_select,
       rk.XML.col(
+        cv_df,
         cv_target,
-        rk.XML.frame(cv_type, label = "Conversion Method"),
+        rk.XML.frame(cv_type, cv_sfx, label = "Conversion Method"),
         cv_save
       )
     )
   )
 
+  logic_cv <- rk.XML.logic(
+    rk.XML.connect(governor = cv_df, get = "available", client = var_select, set = "root")
+  )
+
   js_calc_cv <- '
-    var obj = getValue("cv_obj");
-    var type = getValue("cv_type");
-
-    var code = "input_vec <- " + obj + "\\n";
-
-    if(type == "integer") {
-        code += "vec_obj <- as.integer(input_vec)\\n";
-    } else if (type == "numeric") {
-        code += "vec_obj <- as.numeric(input_vec)\\n";
-    } else if (type == "character") {
-        code += "vec_obj <- as.character(input_vec)\\n";
-    } else if (type == "factor") {
-        code += "vec_obj <- as.factor(input_vec)\\n";
-    } else if (type == "logical") {
-        code += "vec_obj <- as.logical(input_vec)\\n";
-    } else {
-        code += "vec_obj <- as.null(input_vec)\\n";
+    function parseVar(fullPath) {
+      if (!fullPath) return "";
+      if (fullPath.indexOf("[[") > -1) {
+        var inner = fullPath.split("[[")[1].replace("]]", "");
+        return inner.replace(/"/g, "");
+      } else if (fullPath.indexOf("$") > -1) {
+        return fullPath.split("$")[1];
+      }
+      return fullPath;
     }
-    echo(code);
+
+    var df = getValue("cv_df");
+    var raw_vars = getValue("cv_obj");
+    var type = getValue("cv_type");
+    var sfx = getValue("cv_sfx").replace(/"/g, "");
+
+    var fn_map = {
+      "integer": "as.integer",
+      "numeric": "as.numeric",
+      "character": "as.character",
+      "factor": "as.factor",
+      "logical": "as.logical",
+      "null": "as.null"
+    };
+    var fn = fn_map[type] || "as.factor";
+
+    if (!df || df === "") {
+      var single_obj = raw_vars.split("\\n").filter(Boolean)[0];
+      if (!single_obj) return;
+      echo("input_vec <- " + single_obj + "\\n");
+      echo("vec_obj <- " + fn + "(input_vec)\\n");
+    } else {
+      var cols = raw_vars.split("\\n").map(parseVar).filter(Boolean);
+      if (cols.length === 0) return;
+      var cols_r = "c(" + cols.map(function(c){ return "\\"" + c + "\\""; }).join(", ") + ")";
+
+      echo("vec_obj <- as.data.frame(" + df + ")\\n");
+      echo("for (col_nm in " + cols_r + ") {\\n");
+      echo("  out_col <- if (\\"" + sfx + "\\" != \\"\\") paste0(col_nm, \\"" + sfx + "\\") else col_nm\\n");
+      echo("  vec_obj[[out_col]] <- " + fn + "(vec_obj[[col_nm]])\\n");
+      echo("}\\n");
+    }
   '
 
   js_print_cv <- 'echo("rk.header(\\"Vector Type Coercion completed.\\")\\n");'
@@ -153,7 +178,7 @@ local({
     )
   )
 
-  comp_cv <- rk.plugin.component("Coerce Vector Type", xml = list(dialog = cv_dialog), js = list(calculate = js_calc_cv, printout = js_print_cv), rkh = list(help = help_cv), hierarchy = list("data", "Class and Structure"))
+  comp_cv <- rk.plugin.component("Coerce Vector Type", xml = list(dialog = cv_dialog, logic = logic_cv), js = list(calculate = js_calc_cv, printout = js_print_cv), rkh = list(help = help_cv), hierarchy = list("data", "Class and Structure"))
 
   # =========================================================================================
   # Component 3: Batch Coercion (Range/Catalog)

@@ -14,25 +14,48 @@ function calculate(is_preview){
 
 	// the R code to be evaluated
 
-    var obj = getValue("cv_obj");
-    var type = getValue("cv_type");
-
-    var code = "input_vec <- " + obj + "\n";
-
-    if(type == "integer") {
-        code += "vec_obj <- as.integer(input_vec)\n";
-    } else if (type == "numeric") {
-        code += "vec_obj <- as.numeric(input_vec)\n";
-    } else if (type == "character") {
-        code += "vec_obj <- as.character(input_vec)\n";
-    } else if (type == "factor") {
-        code += "vec_obj <- as.factor(input_vec)\n";
-    } else if (type == "logical") {
-        code += "vec_obj <- as.logical(input_vec)\n";
-    } else {
-        code += "vec_obj <- as.null(input_vec)\n";
+    function parseVar(fullPath) {
+      if (!fullPath) return "";
+      if (fullPath.indexOf("[[") > -1) {
+        var inner = fullPath.split("[[")[1].replace("]]", "");
+        return inner.replace(/"/g, "");
+      } else if (fullPath.indexOf("$") > -1) {
+        return fullPath.split("$")[1];
+      }
+      return fullPath;
     }
-    echo(code);
+
+    var df = getValue("cv_df");
+    var raw_vars = getValue("cv_obj");
+    var type = getValue("cv_type");
+    var sfx = getValue("cv_sfx").replace(/"/g, "");
+
+    var fn_map = {
+      "integer": "as.integer",
+      "numeric": "as.numeric",
+      "character": "as.character",
+      "factor": "as.factor",
+      "logical": "as.logical",
+      "null": "as.null"
+    };
+    var fn = fn_map[type] || "as.factor";
+
+    if (!df || df === "") {
+      var single_obj = raw_vars.split("\n").filter(Boolean)[0];
+      if (!single_obj) return;
+      echo("input_vec <- " + single_obj + "\n");
+      echo("vec_obj <- " + fn + "(input_vec)\n");
+    } else {
+      var cols = raw_vars.split("\n").map(parseVar).filter(Boolean);
+      if (cols.length === 0) return;
+      var cols_r = "c(" + cols.map(function(c){ return "\"" + c + "\""; }).join(", ") + ")";
+
+      echo("vec_obj <- as.data.frame(" + df + ")\n");
+      echo("for (col_nm in " + cols_r + ") {\n");
+      echo("  out_col <- if (\"" + sfx + "\" != \"\") paste0(col_nm, \"" + sfx + "\") else col_nm\n");
+      echo("  vec_obj[[out_col]] <- " + fn + "(vec_obj[[col_nm]])\n");
+      echo("}\n");
+    }
   
 }
 

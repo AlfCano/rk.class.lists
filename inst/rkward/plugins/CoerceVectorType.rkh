@@ -17,10 +17,14 @@
 		</section>
 	-->
 	<settings>
+		<setting id="cv_df">
+		</setting>
 		<setting id="cv_obj">
 		</setting>
 		<caption id="frm_CnvrsnMt" />
 		<setting id="cv_type">
+		</setting>
+		<setting id="cv_sfx">
 		</setting>
 		<setting id="cv_save">
 		</setting>

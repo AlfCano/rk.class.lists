@@ -1,6 +1,6 @@
 # rk.class.lists: Data Structure & List Manipulation for RKWard
 
-![Version](https://img.shields.io/badge/Version-0.0.2-blue.svg)
+![Version](https://img.shields.io/badge/Version-0.1.0-blue.svg)
 ![License](https://img.shields.io/badge/License-GPL--3-green.svg)
 ![R Version](https://img.shields.io/badge/R-%3E%3D%203.0.0-lightgrey.svg)
 ![RKWard](https://img.shields.io/badge/Platform-RKWard-green)
@@ -11,6 +11,10 @@
 This package provides a suite of RKWard plugins designed to simplify the manipulation of R object classes and data structures. It offers a graphical interface for coercing objects (e.g., converting a matrix to a data frame), changing vector types (e.g., numeric to factor), and performing complex list operations (creating, appending, and extracting elements).
 
 It is designed to bridge the gap between R's powerful but syntax-heavy coercion functions and the RKWard GUI.
+
+## What's New in Version 0.1.0
+
+*   **Batch Coercion & Auto-Focus in Coerce Vector Type:** Added an optional `Data Frame` selector with smart Auto-Focus and multi-column selection (`multi = TRUE`) to **Coerce Vector Type**. Users can now convert multiple columns at once—either overwriting in place or creating new columns with a custom suffix—while keeping full backward compatibility with standalone vectors.
 
 ## Features / Included Plugins
 
@@ -31,12 +35,9 @@ The interface is fully localized to match your RKWard language settings:
     *   Supports conversion to `Vector`, `Matrix`, `Data Frame`, and `List`.
     *   Wraps base R functions like `as.data.frame()`, `as.matrix()`, etc.
 
-*   **Coerce Vector Type:** Convert variables or vectors to specific atomic modes.
+*   **Coerce Vector Type:** Convert standalone vectors or batches of data frame columns to specific atomic modes.
     *   Supports `Integer`, `Numeric`, `Character`, `Factor`, `Logical`, and `NULL`.
-
-  <img src="screenshots/example2_1.png" alt="Object Coercion" width="60%">
-     
-  *Screenshot of the RKWard interface showing the Object Coercion module, with two-dimensional conversion options enabled.*
+    *   **Auto-Focus & Batch Mode:** Optionally select a `Data Frame` to filter the variable selector to its columns, pick multiple columns at once, and choose whether to overwrite them or append a custom suffix (e.g., `_num`).
     
 *   **Batch Column Coercion:** Efficiently convert multiple columns within a data frame to a specific type.
     *   Target specific columns using a character vector of names.
@@ -62,9 +63,9 @@ The interface is fully localized to match your RKWard language settings:
 ## Requirements
 
 1.  A working installation of **RKWard**.
-2.  The R package **`devtools`** is required for installation from source.
+2.  The R package **`remotes`** is required for installation from source.
     ```R
-    install.packages("devtools")
+    install.packages("remotes")
     ```
 
 ## Installation
@@ -77,7 +78,7 @@ To install the `rk.class.lists` plugin package directly from GitHub:
 ```R
 local({
 ## Prepare
-require(devtools)
+require(remotes)
 ## Install
   install_github(
     repo="AlfCano/rk.class.lists"
