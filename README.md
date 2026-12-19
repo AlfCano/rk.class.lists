@@ -1,6 +1,6 @@
 # rk.class.lists: Data Structure & List Manipulation for RKWard
 
-![Version](https://img.shields.io/badge/Version-0.1.0-blue.svg)
+![Version](https://img.shields.io/badge/Version-0.1.1-blue.svg)
 ![License](https://img.shields.io/badge/License-GPL--3-green.svg)
 ![R Version](https://img.shields.io/badge/R-%3E%3D%203.0.0-lightgrey.svg)
 ![RKWard](https://img.shields.io/badge/Platform-RKWard-green)
@@ -12,9 +12,15 @@ This package provides a suite of RKWard plugins designed to simplify the manipul
 
 It is designed to bridge the gap between R's powerful but syntax-heavy coercion functions and the RKWard GUI.
 
+---
+
+*   **Live Data Preview (`Coerce Vector Type`):** Added an interactive **Preview** button (`mode = "data"`) supporting both multi-column `data.frame` batch coercion (showing original and suffixed columns side by side for the first 50 rows) and standalone vector coercion.
+
 ## What's New in Version 0.1.0
 
 *   **Batch Coercion & Auto-Focus in Coerce Vector Type:** Added an optional `Data Frame` selector with smart Auto-Focus and multi-column selection (`multi = TRUE`) to **Coerce Vector Type**. Users can now convert multiple columns at once—either overwriting in place or creating new columns with a custom suffix—while keeping full backward compatibility with standalone vectors.
+
+---
 
 ## Features / Included Plugins
 
