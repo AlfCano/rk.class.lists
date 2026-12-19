@@ -30,6 +30,7 @@
 					</dropdown>
 					<input label="New column suffix (Blank = overwrite, batch only)" id="cv_sfx" />
 				</frame>
+				<preview label="Preview" id="cv_preview" mode="data" />
 				<saveobject label="Save result as" checkable="true" checked="true" initial="vec_obj" id="cv_save" />
 			</column>
 		</row>

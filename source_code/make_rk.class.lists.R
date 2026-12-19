@@ -15,7 +15,7 @@ local({
     ),
     about = list(
       desc = "A plugin package to coerce data structure, vectors and manipulating lists in the Rkward GUI.",
-      version = "0.1.0",
+      version = "0.1.1",
       url = "https://github.com/AlfCano/rk.class.lists",
       license = "GPL (>= 3)"
     )
@@ -113,6 +113,7 @@ local({
         cv_df,
         cv_target,
         rk.XML.frame(cv_type, cv_sfx, label = "Conversion Method"),
+        rk.XML.preview(mode = "data", id.name = "cv_preview"),
         cv_save
       )
     )
@@ -122,50 +123,73 @@ local({
     rk.XML.connect(governor = cv_df, get = "available", client = var_select, set = "root")
   )
 
-  js_calc_cv <- '
-    function parseVar(fullPath) {
-      if (!fullPath) return "";
-      if (fullPath.indexOf("[[") > -1) {
-        var inner = fullPath.split("[[")[1].replace("]]", "");
-        return inner.replace(/"/g, "");
-      } else if (fullPath.indexOf("$") > -1) {
-        return fullPath.split("$")[1];
+  make_js_cv <- function(is_preview = FALSE) {
+    out_obj <- if (is_preview) "preview_data" else "vec_obj"
+    prev_flag <- if (is_preview) "true" else "false"
+    paste0('
+      function parseVar(fullPath) {
+        if (!fullPath) return "";
+        if (fullPath.indexOf("[[") > -1) {
+          var inner = fullPath.split("[[")[1].replace("]]", "");
+          return inner.replace(/["\']/g, "");
+        } else if (fullPath.indexOf("$") > -1) {
+          return fullPath.split("$")[1];
+        }
+        return fullPath;
       }
-      return fullPath;
-    }
 
-    var df = getValue("cv_df");
-    var raw_vars = getValue("cv_obj");
-    var type = getValue("cv_type");
-    var sfx = getValue("cv_sfx").replace(/"/g, "");
+      var df = getValue("cv_df");
+      var raw_vars = getValue("cv_obj");
+      var type = getValue("cv_type");
+      var sfx = getValue("cv_sfx").replace(/"/g, "");
+      var is_prev = ', prev_flag, ';
 
-    var fn_map = {
-      "integer": "as.integer",
-      "numeric": "as.numeric",
-      "character": "as.character",
-      "factor": "as.factor",
-      "logical": "as.logical",
-      "null": "as.null"
-    };
-    var fn = fn_map[type] || "as.factor";
+      var fn_map = {
+        "integer": "as.integer",
+        "numeric": "as.numeric",
+        "character": "as.character",
+        "factor": "as.factor",
+        "logical": "as.logical",
+        "null": "as.null"
+      };
+      var fn = fn_map[type] || "as.factor";
 
-    if (!df || df === "") {
-      var single_obj = raw_vars.split("\\n").filter(Boolean)[0];
-      if (!single_obj) return;
-      echo("input_vec <- " + single_obj + "\\n");
-      echo("vec_obj <- " + fn + "(input_vec)\\n");
-    } else {
-      var cols = raw_vars.split("\\n").map(parseVar).filter(Boolean);
-      if (cols.length === 0) return;
-      var cols_r = "c(" + cols.map(function(c){ return "\\"" + c + "\\""; }).join(", ") + ")";
+      if (!df || df === "") {
+        var single_obj = raw_vars.split("\\n").filter(Boolean)[0];
+        if (!single_obj) return;
+        if (is_prev) {
+          if (type === "null") {
+            echo("preview_data <- data.frame(result = \\"NULL (empty)\\")\\n");
+          } else {
+            echo("preview_vec <- " + fn + "(" + single_obj + ")\\n");
+            echo("preview_data <- head(data.frame(result = preview_vec), 50)\\n");
+          }
+        } else {
+          echo("input_vec <- " + single_obj + "\\n");
+          echo("vec_obj <- " + fn + "(input_vec)\\n");
+        }
+      } else {
+        var cols = raw_vars.split("\\n").map(parseVar).filter(Boolean);
+        if (cols.length === 0) return;
+        var cols_r = "c(" + cols.map(function(c){ return "\\"" + c + "\\""; }).join(", ") + ")";
 
-      echo("vec_obj <- as.data.frame(" + df + ")\\n");
-      echo("for (col_nm in " + cols_r + ") {\\n");
-      echo("  out_col <- if (\\"" + sfx + "\\" != \\"\\") paste0(col_nm, \\"" + sfx + "\\") else col_nm\\n");
-      echo("  vec_obj[[out_col]] <- " + fn + "(vec_obj[[col_nm]])\\n");
-      echo("}\\n");
-    }
-  '
+        if (is_prev) {
+          echo("preview_data <- as.data.frame(" + df + ")[, " + cols_r + ", drop = FALSE]\\n");
+        } else {
+          echo("vec_obj <- as.data.frame(" + df + ")\\n");
+        }
+        echo("for (col_nm in " + cols_r + ") {\\n");
+        echo("  out_col <- if (\\"" + sfx + "\\" != \\"\\") paste0(col_nm, \\"" + sfx + "\\") else col_nm\\n");
+        echo("  ', out_obj, '[[out_col]] <- " + fn + "(', out_obj, '[[col_nm]])\\n");
+        echo("}\\n");
+        if (is_prev) {
+          echo("preview_cols <- if (\\"" + sfx + "\\" != \\"\\") c(" + cols_r + ", paste0(" + cols_r + ", \\"" + sfx + "\\")) else " + cols_r + "\\n");
+          echo("preview_cols <- intersect(unique(preview_cols), names(preview_data))\\n");
+          echo("preview_data <- head(preview_data[, preview_cols, drop = FALSE], 50)\\n");
+        }
+      }
+    ')
+  }
 
   js_print_cv <- 'echo("rk.header(\\"Vector Type Coercion completed.\\")\\n");'
 
@@ -178,7 +202,7 @@ local({
     )
   )
 
-  comp_cv <- rk.plugin.component("Coerce Vector Type", xml = list(dialog = cv_dialog, logic = logic_cv), js = list(calculate = js_calc_cv, printout = js_print_cv), rkh = list(help = help_cv), hierarchy = list("data", "Class and Structure"))
+  comp_cv <- rk.plugin.component("Coerce Vector Type", xml = list(dialog = cv_dialog, logic = logic_cv), js = list(calculate = make_js_cv(FALSE), preview = make_js_cv(TRUE), printout = js_print_cv), rkh = list(help = help_cv), hierarchy = list("data", "Class and Structure"))
 
   # =========================================================================================
   # Component 3: Batch Coercion (Range/Catalog)
